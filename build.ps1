@@ -13,7 +13,8 @@ foreach($tag in $files.Keys) {
 New-Item -Type Directory -Path 'build' -Force | Out-Null
 [System.IO.File]::WriteAllText((Join-Path $PSScriptRoot 'build\page.html'),$html,$encoding)
 Expand-Archive -LiteralPath 'native.zip' -DestinationPath 'build\libs' -Force
-$options = @('/nologo','/target:winexe','/platform:x64','/codepage:65001','/optimize+','/win32icon:logo.ico','/resource:native.zip,native.zip','/resource:build\page.html,page.html','/out:build\Shiwen.exe','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Xml.Linq.dll','/r:System.Web.Extensions.dll','/r:System.Runtime.dll','/r:System.Runtime.WindowsRuntime.dll','/r:System.Runtime.InteropServices.WindowsRuntime.dll','/r:build\libs\Microsoft.Web.WebView2.Core.dll','/r:build\libs\Microsoft.Web.WebView2.WinForms.dll',('/r:'+$meta.FullName))
-& $net @options 'src\Main.cs' 'src\Reading.cs' 'src\Translator.cs'
+$options = @('/nologo','/r:System.Net.Http.dll','/r:System.Security.dll','/target:winexe','/platform:x64','/codepage:65001','/optimize+','/win32icon:logo.ico','/resource:native.zip,native.zip','/resource:build\page.html,page.html','/out:build\Shiwen.exe','/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:System.Xml.Linq.dll','/r:System.Web.Extensions.dll','/r:System.Runtime.dll','/r:System.Runtime.WindowsRuntime.dll','/r:System.Runtime.InteropServices.WindowsRuntime.dll','/r:build\libs\Microsoft.Web.WebView2.Core.dll','/r:build\libs\Microsoft.Web.WebView2.WinForms.dll',('/r:'+$meta.FullName))
+& $net @options 'src\Main.cs' 'src\Api.cs' 'src\Reading.cs' 'src\Translator.cs'
 if($LASTEXITCODE -ne 0){throw 'Build failed.'}
 Get-Item 'build\Shiwen.exe' | Select-Object FullName,Length
+

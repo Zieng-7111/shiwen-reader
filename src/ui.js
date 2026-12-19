@@ -29,6 +29,23 @@ const make=(tag,txt='',cl='')=>{const el=document.createElement(tag);el.textCont
 const button=(txt,fn,cl)=>{const b=make('button',txt,cl);b.onclick=fn;return b};
 let timer;
 function toast(text){clearTimeout(timer);put('#toast',text);show('#toast');timer=setTimeout(()=>show('#toast',false),3400)}
+let api=null;
+function serviceSettings(){
+  dialog('翻译服务设置');
+  const field=(label,value,placeholder,type='text')=>{
+    const wrap=make('label',label,'apiField'),input=make('input');
+    input.type=type;input.value=value;input.placeholder=placeholder;input.autocomplete='off';input.spellcheck=false;
+    wrap.append(input);content.append(wrap);return input
+  };
+  content.append(make('p','兼容 OpenAI Chat Completions。只填写你信任的服务地址，选文和密钥会发往该地址。'));
+  const url=field('API 地址',api?.url||'','https://api.openai.com/v1');
+  const model=field('模型名称',api?.model||'','填写服务商提供的模型 ID');
+  const key=field('API Key','',api?.hasKey?'已保存 · 地址不变时留空沿用':'本地无鉴权服务可以留空','password');
+  const msg=make('p');msg.id='configError';
+  const row=make('div','','dialogrow');
+  row.append(button('清除配置并用 Codex',()=>send('configure',{reset:true})),button('保存并使用 API',()=>send('configure',{reset:false,url:url.value.trim(),model:model.value.trim(),key:key.value.trim()}),'primary'));
+  content.append(make('p','地址可填基础路径或完整的 /chat/completions 接口。密钥仅在本机加密保存。'),msg,row);
+}
 const cfg={font:'宋体',size:22,spacing:'适中',auto:true,context:false,color:'白',saved:[]};
 let doc=samplePage,historyList=[],active=null,serial=0,lastKey='',delay,ready=false,online=true,held=false,selTimer,originalPage=null;
 const cache=new Map();
@@ -47,7 +64,7 @@ function apply(){
   $('#focus').setAttribute('aria-label',$('#focus').title);
   put('#instructions',cfg.auto?'在左侧按住鼠标划选文字，松开即可翻译':'划选原文后，点击右侧「翻译选文」');
   put('#hint',cfg.auto?'在左侧按住鼠标拖动，松开后在这里查看白话译文和字词注解。':'选中文字，再点击「翻译选文」。');
-  put('#privacy span',!online?'未检测到 Codex CLI · 可查看内置例句':cfg.context?'翻译时发送选文和前后各 80 字至 Codex':'文档在本机读取，仅将选文发送至 Codex');
+  put('#privacy span',!online&&!api?'请在设置中接入 API 或登录 Codex':cfg.context?'翻译时发送选文和前后各 80 字至 '+(api?'所选 API':'Codex'):'文档在本机读取，仅将选文发送至 '+(api?'所选 API':'Codex'));
   requestAnimationFrame(progress);
 }
 function choices(parent,key,options){
@@ -151,9 +168,9 @@ function run(force=false) {
   if(!active)return;
   cancel();const id=serial;
   if(active.text.length>3000){pending('一次最多翻译 3,000 字。请缩小选区后再试。','limit');return}
-  const key=keyFor(active),hit=!force && (cache.get(key)||(doc.kind==='sample'&&preset(active.text)));
+  const key=keyFor(active),hit=!force && (cache.get(key)||(!api&&doc.kind==='sample'&&preset(active.text)));
   if(hit){display(hit);return}
-  if(!online){pending('未找到 Codex 命令行。请安装 Codex CLI 并登录后，重新打开拾文。','error');return}
+  if(!online&&!api){pending('请点右上角设置，进入翻译服务设置并接入 API，或安装并登录 Codex CLI。','error');return}
   active.result=null;pending('正在翻译选文…','loading');
   delay=setTimeout(()=>{
     if(serial===id)send('translate',{text:active.text,context:cfg.context?active.context:'',id});
@@ -165,7 +182,7 @@ function display(result,record=true){
   put('#meaning',result.translation);const dl=$('#notes');dl.replaceChildren();
   for(const w of result.words||[])dl.append(make('dt',w.term),make('dd',w.meaning));
   show('#glossary',!!dl.childNodes.length);
-  put('#source',result.local?'《桃花源记》内置译注':'由 Codex 翻译，释义供参考');
+  put('#source',result.local?'《桃花源记》内置译注':'由 '+(result.provider||'Codex')+' 翻译，释义供参考');
   if(record){
     historyList=[{...active,context:''},...historyList.filter(x=>!equal(x,active))].slice(0,60);
     const key=keyFor(active);cache.set(key,result);
@@ -271,13 +288,13 @@ click('#settings',()=>{
   function row(name,control){
     let r=make('div','','dialogrow');r.append(make('span',name),control);content.append(r)
   }
-  let colors=make('div','','choices');choices(colors,'color',[['白','素白'],['茶','暖纸'],['夜','夜间']]);row('纸张颜色',colors);
+  row(api?'当前服务 · 自定义 API':'当前服务 · Codex',button('翻译服务设置 / API',serviceSettings,'primary'));let colors=make('div','','choices');choices(colors,'color',[['白','素白'],['茶','暖纸'],['夜','夜间']]);row('纸张颜色',colors);
   let ctx=button('',()=>{cfg.context=!cfg.context;toggle(ctx,cfg.context);save();apply()});
   ctx.setAttribute('role','switch');ctx.setAttribute('aria-label','结合上下文');toggle(ctx,cfg.context);
   row('结合上下文翻译',ctx);
-  content.append(make('p','默认仅将选中文字交给 Codex。开启后，划选时还会附上前后各最多 80 字，帮助判断代词和多义词的含义。'));
-  content.append(make('div',online?'翻译服务 · 已检测到 Codex CLI':'翻译服务 · 未找到 Codex CLI','subsection'));
-  content.append(make('p','沿用这台电脑上的 Codex 登录，需联网并使用账户额度。示例中的部分句子有内置译注。译文仅供参考。'));
+  content.append(make('p','默认仅将选中文字交给当前翻译服务。开启后，划选时还会附上前后各最多 80 字，帮助判断代词和多义词的含义。'));
+  if(!api)content.append(make('div',online?'翻译服务 · 已检测到 Codex CLI':'翻译服务 · 未找到 Codex CLI','subsection'));
+  if(!api)content.append(make('p','沿用这台电脑上的 Codex 登录，需联网并使用账户额度。示例中的部分句子有内置译注。译文仅供参考。'));
   content.append(make('div','文档与隐私','subsection'),make('p','导入 Word、PDF 或 TXT 后，在本机提取正文并重新排版。扫描件使用 Windows OCR 识别，竖排、异体字或模糊页面可能有误。一次可翻译 3,000 字。设置和收藏仅保存到本机。'));
   row('内置示例',button('打开《桃花源记》',()=>{if(!$('#busy').hidden)return;send('sample');drawPage(samplePage);modal.close()},'link'));
   content.append(button('第三方组件许可',()=>send('licenses'),'link'))
@@ -292,9 +309,12 @@ window.addEventListener('drop',ev=>{
 window.chrome.webview.addEventListener('message',e=>{
   const {tag,data}=e.data;
   switch(tag){
-    case 'init':
+        case 'configured':
+      api=data;cache.clear();lastKey='';cancel();if(active&&!active.result)pending('服务已切换。','manual');
+      modal.close();content.replaceChildren();apply();toast(api?'已切换到 API，划选文字即可翻译':'已清除 API 配置，切换到 Codex');break;
+    case 'configError':if($('#configError'))put('#configError',data);break; case 'init':
       try{Object.assign(cfg,JSON.parse(data.prefs)||{})}catch{}
-      online=data.available;drawPage(samplePage);ready=true;break;
+      api=data.api;online=data.available;drawPage(samplePage);ready=true;break;
     case 'page':drawPage(data);break;
     case 'loading':put('#busy span',data);show('#busy');break;
     case 'failed':show('#busy',false);toast(data);break;
@@ -304,3 +324,4 @@ window.chrome.webview.addEventListener('message',e=>{
   }
 });
 send('ready');
+

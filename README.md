@@ -1,8 +1,14 @@
 # 拾文 · 文言文划译
 
-[下载 Windows 版](../../releases/latest/download/Shiwen.exe) 后双击打开。需要已登录的 Codex CLI。
+[下载 Windows 版](../../releases/latest/download/Shiwen.exe) 后双击打开。可使用自定义 API 或已登录的 Codex CLI。
 
 ![拾文阅读界面](preview.png)
+
+## 接入自己的 API
+
+点击右上角齿轮，打开「翻译服务设置 / API」。填写兼容 OpenAI Chat Completions 的地址（例如 https://api.openai.com/v1）、服务商提供的模型 ID 和自己的 API Key，点击「保存并使用 API」。随后划选一句话试译。API 模式无需安装 Codex，模型应支持按提示输出 JSON。
+
+仅使用可信服务。远程地址须使用 HTTPS，本机可用 http://127.0.0.1:端口/v1。基础路径会自动补上 /chat/completions。服务商可能按量收费。密钥由 Windows 当前账户加密保存到 %LOCALAPPDATA%\ShiwenReader\api.bin。切换服务地址须重新输入密钥。点击「清除配置并用 Codex」删除本机 API 配置。
 
 ## 阅读与翻译
 
@@ -16,9 +22,9 @@
 
 ## 环境与数据
 
-- 适用 Windows 10/11 x64，需要 .NET Framework 4.8、Microsoft Edge WebView2 运行时和已登录的 Codex CLI。已用 CLI 0.145.0 测试。机器应能从 PATH 找到 codex.exe 或 Windows npm 版 Codex 的安装目录。
-- 示例《桃花源记》的部分选文有内置译注。其他翻译使用 Codex CLI 的登录状态，需联网并占用账户额度。文档解析在本机完成。默认从文档中仅发送选中片段。不要选中不适宜提交给在线服务的内容。模型可能误解古义，重要释义应对照可靠注本。
-- 程序不改写原文档。历史记录限本次会话，收藏的原文、译文、文件名和设置保存在 %LOCALAPPDATA%\ShiwenReader\reader.json。WebView2 缓存、运行库和输出格式文件位于同一应用数据目录。翻译通过标准输入提交给 Codex CLI，使用临时会话和只读模式。
+- 适用 Windows 10/11 x64，需要 .NET Framework 4.8、Microsoft Edge WebView2 运行时。选择 Codex 模式时需安装并登录 Codex CLI。已用 CLI 0.145.0 测试。机器应能从 PATH 找到 codex.exe 或 Windows npm 版 Codex 的安装目录。
+- 示例《桃花源记》的部分选文有内置译注。其他翻译使用所选 API 或 Codex CLI 的登录状态，需联网并占用账户额度。文档解析在本机完成。默认从文档中仅发送选中片段。不要选中不适宜提交给在线服务的内容。模型可能误解古义，重要释义应对照可靠注本。
+- 程序不改写原文档。历史记录限本次会话，收藏的原文、译文、文件名和设置保存在 %LOCALAPPDATA%\ShiwenReader\reader.json。WebView2 缓存、运行库和输出格式文件位于同一应用数据目录。Codex 模式通过标准输入提交给 Codex CLI，使用临时会话和只读模式。
 - 点击「设置」中的「第三方组件许可」可查阅 WebView2 SDK 与 PDFium 的许可。相同许可随 native.zip 内的 Notices.txt 一同分发。
 
 ## 从源码编译
@@ -30,4 +36,5 @@
 - src\Translator.cs 组装翻译请求，验证返回的结构，处理取消和超时。
 - src\index.html、style.css、ui.js 实现界面、鼠标选择与交互。scene.js 绘制山水插图，sample.js 提供示例译注。
 - native.zip 包含 Microsoft.Web.WebView2 1.0.2903.40 的 x64 加载器及 .NET 程序集、PDFium 153.0.7999.0 和许可。更换这些运行库时同步更新 Main.cs 的 lib-v1 目录版本。
+
 

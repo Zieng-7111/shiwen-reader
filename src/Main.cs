@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly:AssemblyTitle("拾文 · 文言文划译")]
 [assembly:AssemblyDescription("导入 Word 和 PDF，划选原文，阅读白话译文与字词注解")]
-[assembly:AssemblyVersion("1.0.0.0")]
+[assembly:AssemblyVersion("1.1.0.0")]
 namespace Shiwen {
 static class App {
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
@@ -71,7 +71,7 @@ partial class Reader : Form {
     string initial;
     bool busy=false,closing=false;
     int rev;
-    CancellationTokenSource request;
+    Translator.Config api=Translator.Load(); CancellationTokenSource request;
     JavaScriptSerializer js=new JavaScriptSerializer { MaxJsonLength=12000000,RecursionLimit=30 };
     string store=Path.Combine(App.Home,"reader.json");
     public Reader(string[] args) {
@@ -128,10 +128,10 @@ partial class Reader : Form {
         using(var cts=new CancellationTokenSource()) {
             request=cts;
             try {
-                var result=await Task.Run(()=>Translator.Run(text,context,Path.Combine(App.Home,"Translator"),cts.Token));
+                var result=api!=null?await Translator.Api(api,text,context,cts.Token):await Task.Run(()=>Translator.Run(text,context,Path.Combine(App.Home,"Translator"),cts.Token));
                 if(owner==rev)Send("result",new{id=id,result=result});
             }catch(Exception ex) {
-                if(owner==rev)Send("error",new{id=id,message=ex.GetType()==typeof(Exception)?ex.Message:"翻译暂时不可用，请检查 Codex 和网络后重试。"});
+                if(owner==rev)Send("error",new{id=id,message=ex.GetType()==typeof(Exception)?ex.Message:"翻译暂时不可用，请检查翻译服务和网络后重试。"});
             }finally{if(owner==rev)request=null;}
         }
     }
@@ -165,10 +165,15 @@ partial class Reader : Form {
                 case "ready":
                     string prefs=null;
                     try { if(File.Exists(store)&&new FileInfo(store).Length<8000000)prefs=File.ReadAllText(store); }catch{}
-                    Send("init",new{prefs=prefs,available=Translator.Find()!=null});
+                    Send("init",new{prefs=prefs,api=Translator.Public(api),available=Translator.Find()!=null});
                     if(initial!=null){string path=initial;initial=null;await LoadPage(path,1,false);}
                     break;
-                case "open":
+                                case "configure":
+                    try{
+                        var updated=Translator.Save(Value(d,"url"),Value(d,"model"),Value(d,"key"),Convert.ToBoolean(d["reset"]),api);
+                        Stop();api=updated;Send("configured",Translator.Public(api));
+                    }catch(Exception err){Send("configError",err.GetType()==typeof(Exception)?err.Message:"无法保存设置，请检查本机权限。");}
+                    break; case "open":
                     if(busy)break;
                     using(var picker=new OpenFileDialog{Title="选择要阅读的文档",Filter="支持的文档|*.docx;*.doc;*.pdf;*.txt|Word 文档|*.docx;*.doc|PDF 文档|*.pdf|纯文本|*.txt",Multiselect=false,RestoreDirectory=true}) {
                         if(picker.ShowDialog(this)==DialogResult.OK)await LoadPage(picker.FileName,1,false);
@@ -207,3 +212,4 @@ partial class Reader : Form {
     }
 }
 }
+

@@ -9,7 +9,7 @@ using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
 namespace Shiwen {
-static class Translator {
+static partial class Translator {
     static readonly UTF8Encoding utf8 = new UTF8Encoding(false);
     // Use the signed-in Codex CLI. Pass the selected text on stdin only.
     public static string Find() {
@@ -81,4 +81,5 @@ static class Translator {
     public class Word {public string term{get;set;} public string meaning{get;set;}}
 }
 }
+
 
