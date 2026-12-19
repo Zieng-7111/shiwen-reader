@@ -1,6 +1,6 @@
 'use strict';
 const $=q=>document.querySelector(q);
-const icons={
+const icons={paste:'<rect x="5" y="4" width="14" height="17" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="var(--paper)"/><path d="M9 11h6m-6 4h5"/>',
 edit:'<path d="M16 4l4 4M4 20l5-1L21 7a1.5 1.5 0 0 0 0-2l-2-2a1.5 1.5 0 0 0-2 0L5 15Zm0 0h16"/>',
 book:'<path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1v14"/>',
 bookmark:'<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1Z"/>',
@@ -151,7 +151,7 @@ function drawPage(page){
 }
 function mark(range){CSS.highlights.set('picked',new Highlight(range.cloneRange()))}
 function viewQuote(){
-  put('#view h4',active.edited?'修正后的选文':'选中原文');
+  put('#view h4',active.edited?'修正后的选文':active.pasted?'粘贴原文':'选中原文');
   show('#empty',false);show('#view');show('#answer',false);show('#savebar',false);show('#waiting',false);
   put('#quote',active.text);$('#transbody').scrollTop=0;$('#quote').scrollTop=0
 }
@@ -168,7 +168,7 @@ function run(force=false) {
   if(!active)return;
   cancel();const id=serial;
   if(active.text.length>3000){pending('一次最多翻译 3,000 字。请缩小选区后再试。','limit');return}
-  const key=keyFor(active),hit=!force && (cache.get(key)||(!api&&doc.kind==='sample'&&preset(active.text)));
+  const key=keyFor(active),hit=!force && (cache.get(key)||(!active.pasted&&!api&&doc.kind==='sample'&&preset(active.text)));
   if(hit){display(hit);return}
   if(!online&&!api){pending('请点右上角设置，进入翻译服务设置并接入 API，或安装并登录 Codex CLI。','error');return}
   active.result=null;pending('正在翻译选文…','loading');
@@ -265,6 +265,37 @@ function dialog(name){
   show('#fontbox',false);put('#dialogtitle',name);content.replaceChildren();if(!modal.open)modal.showModal();content.scrollTop=0
 }
 click('#close',()=>modal.close());modal.onclick=e=>{if(e.target===modal){let r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}};
+function pasteDialog(initial=''){
+  dialog('粘贴翻译');
+  const box=make('textarea');box.id='correction';box.value=initial;
+  box.placeholder='在此输入文言文，或按 Ctrl+V 粘贴…';
+  box.setAttribute('aria-label','待翻译的文言文');
+  const tools=make('div','','dialogrow'),count=make('small'),row=make('div','','dialogrow');
+  const msg=make('p');
+  const start=button('开始翻译',()=>{
+    const text=box.value.trim();if(!text||text.length>3000)return;
+    modal.close();content.replaceChildren();reset();focusMode(false);
+    active={text,context:'',source:'粘贴翻译',pasted:true,result:null};
+    viewQuote();run();
+  },'primary');
+  function update(){
+    const n=box.value.trim().length;
+    count.textContent=n.toLocaleString('zh-CN')+' / 3,000 字';
+    start.disabled=n===0||n>3000;
+    msg.textContent=n>3000?'请分段翻译，当前超出 '+(n-3000)+' 字。':'确认后仅翻译输入框内的文字，不会替换当前文档。';
+  }
+  box.oninput=update;
+  box.onkeydown=e=>{if(e.ctrlKey&&e.key==='Enter'){e.preventDefault();start.click()}};
+  tools.append(button('从剪贴板粘贴',()=>send('readPaste'),'link'),button('清空',()=>{box.value='';update();box.focus()}));
+  row.append(count,start);start.title='Ctrl+Enter';
+  content.append(tools,box,msg,row);update();box.focus();box.select()
+}
+click('#paste',()=>pasteDialog());
+window.addEventListener('paste',e=>{
+  if(modal.open||e.target.closest('input,textarea'))return;
+  const text=e.clipboardData?.getData('text/plain');if(!text)return;
+  e.preventDefault();pasteDialog(text)
+});
 function records(favorites) {
   const list=favorites?cfg.saved:historyList;
   dialog((favorites?'我的收藏':'翻译记录')+'  ·  '+list.length);
@@ -312,7 +343,13 @@ window.chrome.webview.addEventListener('message',e=>{
         case 'configured':
       api=data;cache.clear();lastKey='';cancel();if(active&&!active.result)pending('服务已切换。','manual');
       modal.close();content.replaceChildren();apply();toast(api?'已切换到 API，划选文字即可翻译':'已清除 API 配置，切换到 Codex');break;
-    case 'configError':if($('#configError'))put('#configError',data);break; case 'init':
+    case 'configError':if($('#configError'))put('#configError',data);break;     case 'pasteText':
+      if(modal.open&&$('#dialogtitle').textContent==='粘贴翻译'){
+        const box=$('#correction');
+        if(!data){$('#content p').textContent='剪贴板里没有可用的文字。';break}
+        box.setRangeText(data,box.selectionStart,box.selectionEnd,'end');box.oninput();box.focus()
+      }
+      break; case 'init':
       try{Object.assign(cfg,JSON.parse(data.prefs)||{})}catch{}
       api=data.api;online=data.available;drawPage(samplePage);ready=true;break;
     case 'page':drawPage(data);break;
@@ -324,4 +361,5 @@ window.chrome.webview.addEventListener('message',e=>{
   }
 });
 send('ready');
+
 

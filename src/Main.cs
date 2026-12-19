@@ -15,7 +15,7 @@ using Microsoft.Web.WebView2.WinForms;
 
 [assembly:AssemblyTitle("拾文 · 文言文划译")]
 [assembly:AssemblyDescription("导入 Word 和 PDF，划选原文，阅读白话译文与字词注解")]
-[assembly:AssemblyVersion("1.1.0.0")]
+[assembly:AssemblyVersion("1.2.0.0")]
 namespace Shiwen {
 static class App {
     [DllImport("kernel32.dll",CharSet=CharSet.Unicode,SetLastError=true)]
@@ -189,7 +189,7 @@ partial class Reader : Form {
                     if(!busy&&current!=null){current.Dispose();current=null;}Stop();break;
                 case "translate": await Translate(Value(d,"text"),Value(d,"context"),Convert.ToInt32(d["id"]));break;
                 case "cancel":Stop();break;
-                case "copy":
+                case "readPaste": Send("pasteText",Clipboard.GetText());break; case "copy":
                     string content=Value(d,"text");
                     if(!string.IsNullOrEmpty(content)) {
                         Clipboard.SetDataObject(content,true,5,30);Toast("已复制到剪贴板");
@@ -212,4 +212,5 @@ partial class Reader : Form {
     }
 }
 }
+
 

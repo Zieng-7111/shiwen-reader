@@ -10,6 +10,10 @@
 
 仅使用可信服务。远程地址须使用 HTTPS，本机可用 http://127.0.0.1:端口/v1。基础路径会自动补上 /chat/completions。服务商可能按量收费。密钥由 Windows 当前账户加密保存到 %LOCALAPPDATA%\ShiwenReader\api.bin。切换服务地址须重新输入密钥。点击「清除配置并用 Codex」删除本机 API 配置。
 
+## 复制粘贴翻译
+
+复制文言文后，在阅读界面按 Ctrl+V，或点击「粘贴翻译」后输入文字。核对后点击「开始翻译」或按 Ctrl+Enter。每次最多 3,000 字，可复制译文或收藏，当前文档和阅读位置不变。
+
 ## 阅读与翻译
 
 1. 点击「导入文档」或按 Ctrl+O，选择 .docx、.doc、.pdf 或 .txt 文件。也可以把文件拖进窗口。
@@ -36,5 +40,6 @@
 - src\Translator.cs 组装翻译请求，验证返回的结构，处理取消和超时。
 - src\index.html、style.css、ui.js 实现界面、鼠标选择与交互。scene.js 绘制山水插图，sample.js 提供示例译注。
 - native.zip 包含 Microsoft.Web.WebView2 1.0.2903.40 的 x64 加载器及 .NET 程序集、PDFium 153.0.7999.0 和许可。更换这些运行库时同步更新 Main.cs 的 lib-v1 目录版本。
+
 
 
