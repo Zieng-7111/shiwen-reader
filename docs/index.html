@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' https: blob:; img-src 'self' data: blob:; font-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,"><title>拾文 · 在线文言文翻译</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand"><svg width="40" height="42" viewBox="0 0 42 44" fill="none" aria-hidden="true">
+  <path d="M5 2.5Q18 1 37 2Q40 2 40 6L39.5 39Q39 42 36 42L5 42Q2 41 2 37L2.5 6Q2 3 5 2.5" fill="#ae4634"/>
+  <g stroke="#fff6e5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M20.5 7v5M8 13h25M15 14q1 11 17.5 21M27 14Q25 25 9 35" stroke-width="2.5"/><path d="M9 18v11l3-2m21-9v11l-3-2M18 34l3-3 3 3"/></g></svg>
+    <strong>拾文</strong><span>文言文划译</span></div>
+  <nav><button id="paste" title="粘贴翻译（Ctrl+V）"><i data-i="paste"></i>粘贴翻译</button><button id="history" aria-label="翻译记录"><i data-i="history"></i><span>翻译记录</span></button>
+  <button id="favorites"><i data-i="bookmark"></i><span>我的收藏</span></button>
+  <button id="settings" aria-label="设置" title="设置"><i data-i="settings"></i></button>
+  <b class="divider"></b>
+  <button class="primary" id="open" title="导入 Word、PDF 或 TXT（Ctrl+O）"><i data-i="upload"></i>导入文档</button></nav>
+</header>
+<main>
+<section id="reader" class="panel">
+  <div class="toolbar">
+   <div class="filename" id="fileline"><i data-i="book"></i><b id="file"></b><small id="kind"></small></div>
+   <div class="tools">
+    <button id="ocr" class="mini" hidden title="用本机 OCR 重新识别当前页"><i data-i="scan"></i><span>识别本页</span></button>
+    <b class="divider" id="ocrline" hidden></b>
+    <button id="smaller" title="缩小字号（Ctrl+减号）" aria-label="缩小字号">A<span>−</span></button>
+    <button id="font" title="切换字体和字号"><span id="size">22</span><i data-i="down"></i></button>
+    <button id="bigger" title="放大字号（Ctrl+加号）" aria-label="放大字号">A<span>+</span></button>
+    <b class="divider"></b>
+    <button id="focus" title="专注阅读（F11）" aria-label="专注阅读"><i data-i="expand"></i></button>
+   </div>
+  </div>
+  <div id="scroll" tabindex="0">
+    <div id="hero"><canvas id="scene"></canvas><div id="plate"><h1 id="title"></h1><div id="byline"></div></div></div>
+    <div id="notice" hidden></div>
+    <article id="text"></article>
+  </div>
+  <footer>
+    <div class="leftmeta"><i data-i="document"></i><span id="count"></span></div>
+    <div class="pagination" id="pagination" hidden><button id="prev" title="上一页"><i data-i="left"></i></button><input id="page" type="text" aria-label="页码" inputmode="numeric"><span id="total"></span><button id="next" title="下一页"><i data-i="right"></i></button></div>
+    <div id="progress"><span id="progressWord">阅读进度</span><div class="track"><div></div></div><span id="percent"></span></div>
+  </footer>
+  <div id="busy" hidden><b class="spinner"></b><span></span></div>
+</section>
+<section id="translation" class="panel">
+  <div class="toolbar"><h2><i data-i="languages"></i>划词翻译</h2><label class="switchline">自动翻译<button role="switch" id="auto" aria-checked="true" aria-label="自动翻译"></button></label></div>
+  <div id="transbody" aria-live="polite">
+    <div id="empty">
+      <div class="emptyIcon"><i data-i="pointer"></i></div>
+      <h3>划选原文，即可翻译</h3><p id="hint"></p>
+    </div>
+    <div id="view" hidden>
+      <div class="labelbar"><h4>选中原文</h4><div class="inline"><button id="editQuote" aria-label="修正选文" title="修正选文后翻译"><i data-i="edit"></i></button><button id="quoteCopy" aria-label="复制原文" title="复制原文"><i data-i="copy"></i></button></div></div>
+      <blockquote id="quote"></blockquote>
+      <div id="waiting" hidden><div id="state"></div><div id="actions"></div></div>
+      <div id="answer" hidden>
+        <div class="labelbar"><h4>白话译文</h4><div class="inline"><button id="again" title="重新翻译" aria-label="重新翻译"><i data-i="refresh"></i></button><button id="copy" title="复制译文" aria-label="复制译文"><i data-i="copy"></i></button></div></div>
+        <div id="meaning"></div>
+        <div id="glossary"><div class="labelbar"><h4>字词注解</h4></div><dl id="notes"></dl></div>
+        <div id="source"></div>
+      </div>
+    </div>
+  </div>
+  <div id="savebar" hidden>
+    <button id="collect"><i data-i="bookmark"></i><span>收藏本条</span></button>
+    <button id="copyAll"><i data-i="copy"></i>复制全部</button>
+  </div>
+</section>
+</main>
+<div class="statusbar"><div><i data-i="mouse"></i><span id="instructions"></span></div><div id="privacy"><i data-i="shield"></i><span></span></div></div>
+<div id="fontbox" class="pop" hidden>
+  <small>正文字体</small><div id="fonts" class="choices"></div>
+  <small>字号</small><input id="zoom" type="range" min="16" max="36" aria-label="字号">
+  <small>行间距</small><div id="lines" class="choices"></div>
+</div>
+<dialog id="modal"><div class="dialoghead"><h2 id="dialogtitle"></h2><button id="close" title="关闭"><i data-i="x"></i></button></div><div id="content"></div></dialog>
+<div id="mask" hidden><div><i data-i="upload"></i><b>松开鼠标，导入文档</b><span>Word · PDF · TXT</span></div></div>
+<div id="toast" role="status" hidden></div>
+<script src="lib/jszip.min.js"></script>
+<script src="lib/cfb.min.js"></script>
+<script src="lib/tesseract.min.js"></script>
+<script src="scene.js"></script>
+<script src="sample.js"></script>
+<script src="web.js"></script>
+<script src="ui.js"></script>
+</body></html>

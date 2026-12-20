@@ -1,5 +1,11 @@
 # 拾文 · 文言文划译
 
+[打开拾文网页版](https://zieng-7111.github.io/shiwen-reader/)
+
+浏览器可直接试读《桃花源记》。翻译其他文段，请在右上角设置中填写个人 HTTPS API 地址、模型名和限额密钥，接口需支持 Chat Completions 和浏览器跨域访问。密钥仅保留在当前页面内存中。文档与扫描件在浏览器内解析，确认翻译或开启自动翻译后，选文及可选的上下文发送给指定服务商。请核对 OCR 易错字。
+
+## Windows 桌面版
+
 [下载 Windows 版](../../releases/latest/download/Shiwen.exe) 后双击打开。可使用自定义 API 或已登录的 Codex CLI。
 
 ![拾文阅读界面](preview.png)
@@ -40,6 +46,7 @@
 - src\Translator.cs 组装翻译请求，验证返回的结构，处理取消和超时。
 - src\index.html、style.css、ui.js 实现界面、鼠标选择与交互。scene.js 绘制山水插图，sample.js 提供示例译注。
 - native.zip 包含 Microsoft.Web.WebView2 1.0.2903.40 的 x64 加载器及 .NET 程序集、PDFium 153.0.7999.0 和许可。更换这些运行库时同步更新 Main.cs 的 lib-v1 目录版本。
+
 
 
 
